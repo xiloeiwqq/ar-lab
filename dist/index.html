@@ -66,11 +66,26 @@
       <div class="physics-experiments" id="physics-experiments" role="group" aria-label="Опыты по физике"></div>
       <div class="physics-workspace">
         <section class="scene-panel physics-scene" aria-labelledby="physics-experiment-title">
-          <div class="scene-heading"><h2 id="physics-experiment-title">Опыт</h2></div>
+          <div class="scene-heading">
+            <h2 id="physics-experiment-title">Опыт</h2>
+            <button type="button" class="button ar-button" id="physics-ar-open" disabled><span data-icon="scan"></span>Открыть в AR</button>
+          </div>
           <div class="physics-stage">
             <canvas id="physics-canvas" role="img"></canvas>
+            <video id="physics-ar-video" playsinline muted hidden></video>
+            <div class="physics-ar-renderer" id="physics-ar-renderer" aria-hidden="true" hidden></div>
+            <div class="physics-ar-top" id="physics-ar-top" hidden>
+              <div class="physics-ar-notice">
+                <p class="stage-status" id="physics-ar-status" role="status"></p>
+                <div class="physics-ar-tools">
+                  <a class="button small" id="physics-ar-marker" href="assets/table-marker.png" download>Скачать QR-код</a>
+                  <button type="button" class="button small" id="physics-ar-replace" hidden>Поставить заново</button>
+                </div>
+              </div>
+              <button type="button" class="icon-button" id="physics-ar-close" aria-label="Выйти из AR"><span data-icon="close"></span></button>
+            </div>
           </div>
-          <div class="physics-run">
+          <div class="physics-run" id="physics-run">
             <div class="physics-buttons">
               <button type="button" class="button primary" id="physics-play" disabled>Запустить</button>
               <button type="button" class="button secondary" id="physics-reset" disabled>Сбросить</button>
@@ -79,7 +94,7 @@
           </div>
           <dl class="physics-metrics" id="physics-metrics"></dl>
         </section>
-        <section class="panel physics-controls" aria-labelledby="physics-controls-title">
+        <section class="panel physics-controls" id="physics-parameters" aria-labelledby="physics-controls-title">
           <h2 id="physics-controls-title">Параметры</h2>
           <div class="physics-settings" id="physics-settings"></div>
           <div class="physics-model" id="physics-model" hidden>
@@ -87,6 +102,12 @@
             <p class="muted" id="physics-description"></p>
           </div>
         </section>
+      </div>
+      <div class="physics-ar-dock" id="physics-ar-dock" hidden>
+        <div class="physics-ar-sheet" id="physics-ar-settings" hidden></div>
+        <div class="physics-ar-controls" id="physics-ar-controls">
+          <button type="button" class="button secondary" id="physics-ar-settings-toggle" aria-controls="physics-ar-settings" aria-expanded="false">Параметры и опыты</button>
+        </div>
       </div>
       <p class="subject-note muted">Чтобы перейти к химии, обновите страницу.</p>
     </section>

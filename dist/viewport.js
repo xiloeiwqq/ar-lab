@@ -2,7 +2,7 @@ import * as T from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { assets, fills, primaryProfile, vesselScale } from './vessels.js';
-import { markerFocalLength } from './marker-pose.js';
+import { createMarkerOrientation, updateMarkerProjection } from './marker-view.js';
 import { reactionSeconds, reagents } from './chemistry.js';
 const clearLiquid = '#929ad8';
 const sedimentColor = '#f3eafa';
@@ -458,9 +458,8 @@ export function createViewport(container, stage, reducedMotion) {
   const markerRotation = new T.Quaternion();
   const tableRotation = new T.Quaternion();
   const surfaceRotation = new T.Quaternion();
-  const markerRight = new T.Vector3();
   const markerUp = new T.Vector3();
-  const markerDown = new T.Vector3();
+  const markerOrientation = createMarkerOrientation();
   const tableOrigin = new T.Vector3();
   const vesselOffset = new T.Vector3();
   const dragOffset = new T.Vector3();
@@ -474,16 +473,6 @@ export function createViewport(container, stage, reducedMotion) {
   let displayWidth = 0;
   let displayHeight = 0;
 
-  function updateMarkerProjection() {
-    const { videoWidth, videoHeight } = markerVideo;
-    if (!videoWidth || !videoHeight || !displayWidth || !displayHeight) return;
-    const cover = Math.max(displayWidth / videoWidth, displayHeight / videoHeight);
-    const focal = markerFocalLength(videoWidth, videoHeight) * cover;
-    markerCamera.aspect = displayWidth / displayHeight;
-    markerCamera.fov = T.MathUtils.radToDeg(2 * Math.atan(displayHeight / (2 * focal)));
-    markerCamera.updateProjectionMatrix();
-  }
-
   function setMarkerVideo(video) {
     if (markerVideo === video) return;
     markerVideo = video;
@@ -492,7 +481,7 @@ export function createViewport(container, stage, reducedMotion) {
       root.scale.setScalar(vesselScale);
       root.visible = false;
       beginPlacementScene();
-      updateMarkerProjection();
+      updateMarkerProjection(markerCamera, markerVideo, displayWidth, displayHeight);
     } else {
       stopDrag();
       restoreWorkbench();
@@ -506,13 +495,9 @@ export function createViewport(container, stage, reducedMotion) {
       stopDrag();
       return;
     }
-    updateMarkerProjection();
+    updateMarkerProjection(markerCamera, markerVideo, displayWidth, displayHeight);
     markerPosition.fromArray(pose.position);
-    markerRight.fromArray(pose.right).normalize();
-    markerDown.fromArray(pose.down);
-    markerUp.crossVectors(markerDown, markerRight).normalize();
-    markerDown.crossVectors(markerRight, markerUp).normalize();
-    markerRotation.setFromRotationMatrix(surfaceTransform.makeBasis(markerRight, markerUp, markerDown));
+    markerOrientation(pose, markerRotation);
     if (root.visible) {
       tableOrigin.lerp(markerPosition, .55);
       tableRotation.slerp(markerRotation, .55);
@@ -582,7 +567,7 @@ export function createViewport(container, stage, reducedMotion) {
     const portraitFov = 2 * Math.atan(Math.tan(T.MathUtils.degToRad(14)) / camera.aspect);
     camera.fov = camera.aspect < 1 ? Math.max(40, T.MathUtils.radToDeg(portraitFov)) : 33;
     camera.updateProjectionMatrix();
-    if (markerVideo) updateMarkerProjection();
+    if (markerVideo) updateMarkerProjection(markerCamera, markerVideo, displayWidth, displayHeight);
     renderer.setSize(width, height, false);
   }
   new ResizeObserver(resize).observe(container);

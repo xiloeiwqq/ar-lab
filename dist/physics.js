@@ -1,4 +1,5 @@
 import { models } from './physics-models.js';
+import { connectPhysicsAR } from './physics-ar.js';
 
 const diagramWidth = 680;
 const diagramHeight = 394;
@@ -58,7 +59,8 @@ export function openPhysics(section) {
       const text = measure(Math.abs(value) < .005 ? 0 : value, model.metrics[index][1]);
       if (readingNodes[index].textContent !== text) readingNodes[index].textContent = text;
     });
-    draw(state);
+    if (ar.active) ar.draw(model.id, state);
+    else draw(state);
     return state;
   }
 
@@ -91,6 +93,10 @@ export function openPhysics(section) {
   play.addEventListener('click', () => {
     if (frame !== undefined) {
       pause();
+      return;
+    }
+    if (!ar.ready) {
+      status.textContent = 'Сначала разместите опыт на столе.';
       return;
     }
     if (finished) rewind();
@@ -168,6 +174,11 @@ export function openPhysics(section) {
   }
 
   readTheme();
+  const ar = connectPhysicsAR(section, {
+    refresh: render,
+    pause: (message) => { if (frame !== undefined) pause(message); },
+    report: (message) => { status.textContent = message; },
+  });
   select(0);
   play.disabled = false;
   reset.disabled = false;

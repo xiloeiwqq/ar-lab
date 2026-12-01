@@ -12,6 +12,7 @@ const friction = { id: 'friction', label: 'Коэффициент трения',
 
 export const models = [
   {
+    id: 'pendulum',
     name: 'Маятник',
     title: 'Колебания маятника',
     parameters: [length, releaseAngle],
@@ -27,6 +28,7 @@ export const models = [
     draw: drawPendulum,
   },
   {
+    id: 'spring',
     name: 'Пружина',
     title: 'Груз на пружине',
     parameters: [stiffness, mass, amplitude],
@@ -41,6 +43,7 @@ export const models = [
     draw: drawSpring,
   },
   {
+    id: 'incline',
     name: 'Наклонная плоскость',
     title: 'Движение по наклонной плоскости',
     parameters: [incline, friction],
