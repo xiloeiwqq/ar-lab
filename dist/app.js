@@ -5,6 +5,7 @@ const icons = {
   moon: '<path d="M20.5 14.4A8.8 8.8 0 0 1 9.6 3.5a8.8 8.8 0 1 0 10.9 10.9Z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
   flask: '<path d="M9 3h6m-5 0v7L4.5 19a1.3 1.3 0 0 0 1.1 2h12.8a1.3 1.3 0 0 0 1.1-2L14 10V3M7.5 15h9"/>',
+  pendulum: '<path d="M4 4h16m-8 0 4 10M5.2 14a8 8 0 0 0 6 6"/><circle cx="17.5" cy="17" r="3"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Zm9 9-9 5-9-5m18 4-9 5-9-5"/>',
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1 0-4h13M8 7h7m-7 4h5"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9.4a2.9 2.9 0 0 1 5.7.6c0 2-2.8 2.4-2.8 4m0 2.7v.1"/>',
@@ -55,6 +56,7 @@ let stopTracking;
 let resumeCameraAfterXR = false;
 let vesselRequest = 0;
 let currentPage;
+let subject;
 
 const views = ['lab', 'experiments', 'journal'];
 const list = $('reagents');
@@ -301,6 +303,7 @@ function renderJournal() {
   if (!history.length) $('journal-list').innerHTML = '<div class="journal-empty"><h2>Журнал пока пуст</h2><p>Проведите опыт в лаборатории, чтобы записать результат.</p></div>';
 }
 function showPage() {
+  if (subject !== 'chemistry') return;
   const hash = location.hash.slice(1);
   const page = views.includes(hash) ? hash : 'lab';
   if (currentPage === page) return;
@@ -318,7 +321,6 @@ function showPage() {
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', showPage);
-showPage();
 
 document.querySelectorAll('[data-open-help]').forEach((button) => button.addEventListener('click', () => {
   if (mobileMenu.contains(button)) setMobileMenu(false, true);
@@ -610,22 +612,56 @@ overlay.addEventListener('beforexrselect', (event) => {
   if (event.target.closest('button, select, .xr-bottom')) event.preventDefault();
 });
 
-updateLayout();
-if (mobileLayout.matches && currentPage === 'lab') void showCamera();
+async function openChemistry() {
+  document.title = 'ХимЛаб — химическая лаборатория';
+  for (const id of ['chemistry-header', 'chemistry-footer', 'mobile-dock']) $(id).hidden = false;
+  showPage();
+  updateLayout();
+  if (mobileLayout.matches && currentPage === 'lab') {
+    mobileToggle.focus({ preventScroll: true });
+    void showCamera();
+  } else {
+    $(currentPage).querySelector('h1')?.focus({ preventScroll: true });
+  }
 
-try {
-  const { createViewport } = await import('./viewport.js');
-  viewport = createViewport($('canvas-wrap'), stage, reducedMotion);
-  viewport.setMixture(selected);
-  for (const id of ['open-ar', 'mobile-ar']) $(id).disabled = false;
-  if ($('vessel').value !== 'simulation') void changeVessel();
-  navigator.xr?.isSessionSupported('immersive-ar').then((supported) => {
-    xrSupport = supported;
-    if (!feed.hidden) stageMessage(sceneStatus());
-  }).catch(() => {});
-} catch (error) {
-  console.error(error);
-  if (feed.hidden && !cameraPending) stageMessage('WebGL недоступен');
-  $('stage-error').hidden = false;
-  for (const id of ['vessel', 'open-ar', 'mobile-ar', 'reset-view', 'fullscreen']) $(id).disabled = true;
+  try {
+    const { createViewport } = await import('./viewport.js');
+    viewport = createViewport($('canvas-wrap'), stage, reducedMotion);
+    viewport.setMixture(selected);
+    for (const id of ['open-ar', 'mobile-ar']) $(id).disabled = false;
+    if ($('vessel').value !== 'simulation') void changeVessel();
+    navigator.xr?.isSessionSupported('immersive-ar').then((supported) => {
+      xrSupport = supported;
+      if (!feed.hidden) stageMessage(sceneStatus());
+    }).catch(() => {});
+  } catch (error) {
+    console.error(error);
+    if (feed.hidden && !cameraPending) stageMessage('WebGL недоступен');
+    $('stage-error').hidden = false;
+    for (const id of ['vessel', 'open-ar', 'mobile-ar', 'reset-view', 'fullscreen']) $(id).disabled = true;
+  }
+}
+
+for (const button of document.querySelectorAll('[data-subject-choice]')) {
+  button.addEventListener('click', async () => {
+    if (subject) return;
+    subject = button.dataset.subjectChoice;
+    $('subject-picker').hidden = true;
+    window.scrollTo(0, 0);
+    if (subject === 'chemistry') {
+      await openChemistry();
+      return;
+    }
+
+    document.title = 'Физическая лаборатория';
+    $('physics').hidden = false;
+    $('physics-title').focus({ preventScroll: true });
+    try {
+      const { openPhysics } = await import('./physics.js');
+      openPhysics($('physics'));
+    } catch (error) {
+      $('physics-status').textContent = 'Не удалось запустить физическую лабораторию.';
+      console.error(error);
+    }
+  });
 }

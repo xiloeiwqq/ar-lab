@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f2f2f2">
-  <meta name="description" content="Интерактивная химическая лаборатория. Смешивайте реагенты и наблюдайте за реакциями в 3D и WebXR.">
-  <title>ХимЛаб — виртуальная лаборатория</title>
+  <meta name="description" content="Виртуальная лаборатория по химии и физике. Проводите реакции в 3D и AR или изучайте движение в интерактивных опытах.">
+  <title>Виртуальная лаборатория — химия и физика</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <script src="theme.js"></script>
   <link rel="stylesheet" href="styles.css">
@@ -13,7 +13,7 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header" id="chemistry-header" hidden>
     <div class="header-inner">
       <a class="brand" href="#lab" aria-label="ХимЛаб, лаборатория"><span class="brand-icon" data-icon="flask"></span><span>Хим<span class="accent">Лаб</span></span></a>
       <nav aria-label="Разделы сайта">
@@ -28,10 +28,72 @@
     </div>
   </header>
   <main class="shell">
-    <section id="lab" class="view" aria-labelledby="lab-title">
+    <section id="subject-picker" class="view subject-picker" aria-labelledby="subject-title">
+      <div class="subject-topbar">
+        <span class="brand"><span class="brand-icon" data-icon="flask"></span><span>Учебная лаборатория</span></span>
+        <button class="icon-button theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="false" data-theme-toggle><span class="theme-moon" data-icon="moon"></span><span class="theme-sun" data-icon="sun"></span></button>
+      </div>
+      <div class="subject-content">
+        <div class="intro">
+          <h1 id="subject-title">Виртуальная лаборатория</h1>
+          <p>Выберите раздел</p>
+        </div>
+        <div class="subject-grid">
+          <button type="button" class="subject-card panel" data-subject-choice="chemistry">
+            <span class="subject-icon" data-icon="flask"></span>
+            <span class="subject-copy"><strong>Химия</strong><span>Смешивайте реагенты и наблюдайте реакции в 3D и AR.</span></span>
+            <span class="subject-open" data-icon="play"></span>
+          </button>
+          <button type="button" class="subject-card panel" data-subject-choice="physics">
+            <span class="subject-icon" data-icon="pendulum"></span>
+            <span class="subject-copy"><strong>Физика</strong><span>Изучайте колебания и движение в интерактивных опытах.</span></span>
+            <span class="subject-open" data-icon="play"></span>
+          </button>
+        </div>
+        <p class="subject-note muted">Чтобы выбрать другой раздел, обновите страницу.</p>
+        <noscript><p class="subject-note">Для запуска лаборатории нужен JavaScript.</p></noscript>
+      </div>
+    </section>
+    <section id="physics" class="view physics-view" aria-labelledby="physics-title" hidden>
+      <div class="subject-topbar">
+        <span class="brand"><span class="brand-icon" data-icon="pendulum"></span><span>Учебная лаборатория</span></span>
+        <button class="icon-button theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="false" data-theme-toggle><span class="theme-moon" data-icon="moon"></span><span class="theme-sun" data-icon="sun"></span></button>
+      </div>
+      <div class="intro">
+        <h1 id="physics-title" tabindex="-1">Физическая лаборатория</h1>
+        <p>Меняйте параметры и наблюдайте, как они влияют на движение.</p>
+      </div>
+      <div class="physics-experiments" id="physics-experiments" role="group" aria-label="Опыты по физике"></div>
+      <div class="physics-workspace">
+        <section class="scene-panel physics-scene" aria-labelledby="physics-experiment-title">
+          <div class="scene-heading"><h2 id="physics-experiment-title">Опыт</h2></div>
+          <div class="physics-stage">
+            <canvas id="physics-canvas" role="img"></canvas>
+          </div>
+          <div class="physics-run">
+            <div class="physics-buttons">
+              <button type="button" class="button primary" id="physics-play" disabled>Запустить</button>
+              <button type="button" class="button secondary" id="physics-reset" disabled>Сбросить</button>
+            </div>
+            <p class="physics-status" id="physics-status" role="status">Загружаем опыт…</p>
+          </div>
+          <dl class="physics-metrics" id="physics-metrics"></dl>
+        </section>
+        <section class="panel physics-controls" aria-labelledby="physics-controls-title">
+          <h2 id="physics-controls-title">Параметры</h2>
+          <div class="physics-settings" id="physics-settings"></div>
+          <div class="physics-model" id="physics-model" hidden>
+            <p class="equation" id="physics-equation"></p>
+            <p class="muted" id="physics-description"></p>
+          </div>
+        </section>
+      </div>
+      <p class="subject-note muted">Чтобы перейти к химии, обновите страницу.</p>
+    </section>
+    <section id="lab" class="view" aria-labelledby="lab-title" hidden>
       <div class="intro">
         <div>
-          <h1 id="lab-title">Виртуальная <span class="accent">лаборатория</span></h1>
+          <h1 id="lab-title" tabindex="-1">Химическая <span class="accent">лаборатория</span></h1>
           <p>Смешивайте вещества и наблюдайте, как протекают химические реакции.</p>
         </div>
       </div>
@@ -86,16 +148,16 @@
       </section>
     </section>
     <section id="experiments" class="view" aria-labelledby="experiments-title" hidden>
-      <div class="intro"><div><h1 id="experiments-title">Каталог <span class="accent">опытов</span></h1><p>Изучайте признаки химических реакций и свойства растворов.</p></div></div>
+      <div class="intro"><div><h1 id="experiments-title" tabindex="-1">Каталог <span class="accent">опытов</span></h1><p>Изучайте признаки химических реакций и свойства растворов.</p></div></div>
       <div class="experiment-grid" id="catalog"></div>
     </section>
     <section id="journal" class="view" aria-labelledby="journal-title" hidden>
-      <div class="intro"><div><h1 id="journal-title">Журнал <span class="accent">наблюдений</span></h1><p>Завершённые опыты сохраняются в этом браузере.</p></div></div>
+      <div class="intro"><div><h1 id="journal-title" tabindex="-1">Журнал <span class="accent">наблюдений</span></h1><p>Завершённые опыты сохраняются в этом браузере.</p></div></div>
       <div id="journal-list" class="journal-list"></div>
     </section>
   </main>
-  <footer class="site-footer"><div class="shell footer-inner"><span>ХимЛаб · учебный симулятор</span><button type="button" class="text-button" data-open-help>Справка и источники</button></div></footer>
-  <div class="mobile-dock" id="mobile-dock">
+  <footer class="site-footer" id="chemistry-footer" hidden><div class="shell footer-inner"><span>ХимЛаб · учебный симулятор</span><button type="button" class="text-button" data-open-help>Справка и источники</button></div></footer>
+  <div class="mobile-dock" id="mobile-dock" hidden>
     <div class="mobile-scrim" id="mobile-scrim" hidden aria-hidden="true"></div>
     <div class="mobile-tray">
       <div class="mobile-menu" id="mobile-menu" hidden>
