@@ -664,4 +664,6 @@ for (const button of document.querySelectorAll('[data-subject-choice]')) {
       console.error(error);
     }
   });
+  button.disabled = false;
 }
+$('subject-picker').removeAttribute('aria-busy');

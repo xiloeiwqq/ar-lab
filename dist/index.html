@@ -28,7 +28,7 @@
     </div>
   </header>
   <main class="shell">
-    <section id="subject-picker" class="view subject-picker" aria-labelledby="subject-title">
+    <section id="subject-picker" class="view subject-picker" aria-labelledby="subject-title" aria-busy="true">
       <div class="subject-topbar">
         <span class="brand"><span class="brand-icon" data-icon="flask"></span><span>Учебная лаборатория</span></span>
         <button class="icon-button theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="false" data-theme-toggle><span class="theme-moon" data-icon="moon"></span><span class="theme-sun" data-icon="sun"></span></button>
@@ -39,12 +39,12 @@
           <p>Выберите раздел</p>
         </div>
         <div class="subject-grid">
-          <button type="button" class="subject-card panel" data-subject-choice="chemistry">
+          <button type="button" class="subject-card panel" data-subject-choice="chemistry" disabled>
             <span class="subject-icon" data-icon="flask"></span>
             <span class="subject-copy"><strong>Химия</strong><span>Смешивайте реагенты и наблюдайте реакции в 3D и AR.</span></span>
             <span class="subject-open" data-icon="play"></span>
           </button>
-          <button type="button" class="subject-card panel" data-subject-choice="physics">
+          <button type="button" class="subject-card panel" data-subject-choice="physics" disabled>
             <span class="subject-icon" data-icon="pendulum"></span>
             <span class="subject-copy"><strong>Физика</strong><span>Изучайте колебания и движение в интерактивных опытах.</span></span>
             <span class="subject-open" data-icon="play"></span>
