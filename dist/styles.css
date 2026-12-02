@@ -81,7 +81,6 @@ h2{font-size:1.4rem;font-weight:650;letter-spacing:-.03em;line-height:1.12}
 .reagent-list{display:grid;gap:6px;max-height:clamp(178px,22vh,244px);overflow:auto;padding:2px 4px 2px 2px;scrollbar-color:var(--border-strong) transparent;scrollbar-width:thin}
 .reagent{width:100%;display:flex;align-items:center;text-align:left;min-height:46px;padding:5px 8px;gap:9px;border-radius:var(--control-radius);background:var(--surface);border:1px solid var(--border);color:var(--text);transition:background .15s,border-color .15s}
 .reagent:hover,.reagent[aria-pressed=true]{border-color:var(--accent-line);background:var(--accent-soft)}
-.reagent[aria-disabled=true]{opacity:.6;cursor:default}
 .reagent-symbol{flex:none;width:34px;height:32px;border-radius:10px;display:grid;place-items:center;color:color-mix(in srgb,var(--tone) 40%,var(--accent));background:color-mix(in srgb,var(--tone) 21%,var(--surface))}
 .reagent-symbol svg{width:17px;height:17px}
 .reagent-copy{flex:1;min-width:0}

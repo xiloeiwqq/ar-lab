@@ -1,4 +1,4 @@
-import { control, experiments, findExperiment, links, reactionSeconds, reagents, unknown } from './chemistry.js';
+import { catalog, experiments, findExperiment, links, reactionSeconds, reagents } from './chemistry.js';
 import { trackTableMarker } from './marker-tracker.js';
 
 const icons = {
@@ -171,19 +171,26 @@ for (const [id, reagent] of library) {
   list.append(button);
 }
 
-$('reagent-count').textContent = library.length;
-const options = library.map(([key, r]) => `<option value="${key}">${r.name}</option>`).join('');
 const xrSelects = selected.map((_, index) => {
   const select = document.createElement('select');
   select.setAttribute('aria-label', `Реагент ${index + 1}`);
-  select.innerHTML = `<option value="">Реагент ${index + 1}</option>${options}`;
   select.addEventListener('change', () => setReagent(index, select.value || null));
   $('xr-slots').append(select);
   return select;
 });
 
+function canSelect(id, partner) {
+  return partner
+    ? Boolean(findExperiment([id, partner]))
+    : catalog.some(({ pair }) => pair.includes(id));
+}
+
 function setReagent(index, id) {
-  if (id && selected[1 - index] === id) return;
+  if (id === selected[index]) return;
+  if (id && !canSelect(id, selected[1 - index])) {
+    xrSelects[index].value = selected[index] ?? '';
+    return;
+  }
   selected[index] = id;
   resetMixture();
 }
@@ -195,13 +202,23 @@ function resetMixture() {
   renderBench();
 }
 function renderBench() {
-  const complete = selected.every(Boolean);
+  const hasExperiment = Boolean(findExperiment(selected));
+  const partner = selected.find(Boolean);
+  let visibleCount = 0;
   for (const button of list.children) {
-    const pressed = selected.includes(button.dataset.reagent);
+    const id = button.dataset.reagent;
+    const pressed = selected.includes(id);
+    button.hidden = !pressed && (hasExperiment || !canSelect(id, partner));
+    if (!button.hidden) visibleCount++;
     button.setAttribute('aria-pressed', pressed);
-    button.setAttribute('aria-disabled', complete && !pressed);
     button.querySelector('.reagent-add').innerHTML = svg(pressed ? 'check' : 'plus');
   }
+  $('reagent-count').textContent = visibleCount;
+  const hint = hasExperiment
+    ? 'Уберите один реагент, чтобы изменить пару'
+    : partner ? 'Выберите совместимый реагент' : 'Выберите первый реагент';
+  const caption = $('reagent-caption');
+  if (caption.textContent !== hint) caption.textContent = hint;
   $('slots').replaceChildren(...selected.map((id, index) => {
     const node = document.createElement(id ? 'button' : 'div');
     node.className = id ? 'slot' : 'slot empty';
@@ -220,10 +237,17 @@ function renderBench() {
     return node;
   }));
   xrSelects.forEach((select, index) => {
+    const partner = selected[1 - index] ?? '';
+    if (select.dataset.partner !== partner) {
+      select.replaceChildren(
+        new Option(`Реагент ${index + 1}`, ''),
+        ...library.filter(([id]) => canSelect(id, partner)).map(([id, reagent]) => new Option(reagent.name, id)),
+      );
+      select.dataset.partner = partner;
+    }
     select.value = selected[index] ?? '';
-    for (const option of select.options) option.disabled = Boolean(option.value) && option.value === selected[1 - index];
   });
-  for (const [id, allowed] of [['mix', complete && (!markerMode || hasTablePose())], ['xr-mix', complete && xrPlaced]]) {
+  for (const [id, allowed] of [['mix', hasExperiment && (!markerMode || hasTablePose())], ['xr-mix', hasExperiment && xrPlaced]]) {
     $(id).disabled = !allowed || mixing;
     $(id).innerHTML = `${icon('flask')}${mixing ? 'Опыт идёт…' : result ? 'Повторить опыт' : 'Смешать реагенты'}`;
   }
@@ -235,8 +259,9 @@ function resultMarkup(item) {
   return `<h3>${item.type || item.title}</h3>${item.equation ? `<p class="equation">${item.equation}</p>` : ''}<p class="result-description">${item.description}</p>${item.source ? `<a class="result-source" href="${item.source}" target="_blank" rel="noopener noreferrer">Источник опыта</a>` : ''}`;
 }
 function mix() {
-  if (mixing || !selected.every(Boolean) || (markerMode && !hasTablePose())) return;
+  if (mixing || (markerMode && !hasTablePose()) || (!overlay.hidden && !xrPlaced)) return;
   const reaction = findExperiment(selected);
+  if (!reaction) return;
   result = null;
   mixing = true;
   if (mobileLayout.matches && overlay.hidden) setMobileMenu(false, true);
@@ -245,10 +270,10 @@ function mix() {
   viewport?.startReaction(reaction);
   mixTimer = setTimeout(() => {
     mixing = false;
-    result = reaction ?? unknown;
-    if (reaction) record(reaction);
+    result = reaction;
+    record(reaction);
     renderBench();
-  }, reducedMotion.matches || !reaction || !viewport ? 0 : reactionSeconds * 1000);
+  }, reducedMotion.matches || !viewport ? 0 : reactionSeconds * 1000);
 }
 $('mix').addEventListener('click', mix);
 $('xr-mix').addEventListener('click', mix);
@@ -276,9 +301,9 @@ function renderCards(id, items) {
   }));
 }
 renderCards('quick-experiments', experiments.slice(0, 3));
-renderCards('catalog', [...experiments, control]);
+renderCards('catalog', catalog);
 
-const allExperiments = new Map([...experiments, control].map((item) => [item.id, item]));
+const allExperiments = new Map(catalog.map((item) => [item.id, item]));
 let history = [];
 try {
   const stored = JSON.parse(localStorage.getItem(storageKey) ?? '[]');

@@ -154,10 +154,6 @@ export const experiments = [
   },
 ];
 
-export const unknown = {
-  title: 'Для этой пары нет опыта',
-  description: 'В симуляторе ещё нет данных для этой комбинации. Выберите другие вещества или загрузите готовый опыт.',
-};
 export const control = {
   id: 'indicator-water', pair: ['indicator', 'water'], title: 'Индикатор в воде',
   type: 'Контрольный опыт', icon: 'droplet', tone: '#c3acf7',
@@ -165,7 +161,10 @@ export const control = {
   source: links.indicatorBase,
 };
 
-export function findExperiment(pair) {
-  if (pair.includes('water') && pair.includes('indicator')) return control;
-  return experiments.find((item) => item.pair.every((id) => pair.includes(id)));
+export const catalog = [...experiments, control];
+
+export function findExperiment([first, second]) {
+  if (!first || !second) return undefined;
+  return catalog.find(({ pair: [a, b] }) =>
+    (a === first && b === second) || (a === second && b === first));
 }
